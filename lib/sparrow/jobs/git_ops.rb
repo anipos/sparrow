@@ -15,8 +15,10 @@ module Sparrow
     #   3. Commits the output file.
     #   4. Creates a pull request or pushes to master.
     #
-    # It requires the following environment variables.
+    # It requires one of the following sets of environment variables.
     #   - GITHUB_TOKEN: github personal access token ("repo" scope)
+    #   - GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY: github app installed on the
+    #     config and source repositories, which must have the same owner
     class GitOps < Base
       private
 

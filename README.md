@@ -130,6 +130,23 @@ Sparrow requires
 - `SPARROW_SLACK_WEBHOOK`: Slack webhook URL.
 - `GITHUB_TOKEN`: GitHub personal access token with "repo" scope.
 
+To authenticate as a GitHub App instead of a personal access token, set
+
+- `GITHUB_APP_ID`: The ID of the GitHub App.
+- `GITHUB_APP_PRIVATE_KEY`: The private key of the GitHub App in PEM format.
+
+The GitHub App needs "Contents: Read and write" and "Pull requests: Read and
+write" permissions, and must be installed on both the config repositories and
+the source repositories. Sparrow reads the commit message of the source
+repository to fill in the pull request. The config repository and its source
+repositories must have the same owner, because Sparrow calls the API with the
+token of a single installation. `GITHUB_TOKEN` is ignored when both variables
+are set.
+
+With `bypass_pull_request`, Sparrow pushes to master as the GitHub App. If
+master is protected by branch protection or rulesets, add the GitHub App to
+the bypass list.
+
 The IAM key must have
 
 - roles/pubsub.subscriber

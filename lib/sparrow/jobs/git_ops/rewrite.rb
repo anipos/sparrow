@@ -3,6 +3,8 @@
 require "erb"
 require "octokit"
 
+require "sparrow/jobs/git_ops/access_token"
+
 module Sparrow
   module Jobs
     class GitOps < Base
@@ -78,7 +80,7 @@ module Sparrow
         end
 
         def client
-          @client ||= Octokit::Client.new(access_token: ENV.fetch("GITHUB_TOKEN", nil))
+          @client ||= Octokit::Client.new(access_token: AccessToken.new(repos: [@config_repo, @source_repo]).token)
         end
 
         def master_branch
