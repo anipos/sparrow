@@ -80,7 +80,7 @@ module Sparrow
         end
 
         def client
-          @client ||= Octokit::Client.new(access_token: AccessToken.new(repo: @config_repo).to_s)
+          @client ||= Octokit::Client.new(access_token: AccessToken.new(repos: [@config_repo, @source_repo]).token)
         end
 
         def master_branch

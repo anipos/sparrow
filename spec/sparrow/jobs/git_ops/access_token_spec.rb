@@ -1,20 +1,28 @@
 # frozen_string_literal: true
 
 RSpec.describe Sparrow::Jobs::GitOps::AccessToken do
-  let(:repo) { "anipos/sparrow" }
+  let(:repos) { %w[anipos/config anipos/sparrow] }
+
+  def stub_env(env)
+    allow(ENV).to receive(:fetch).and_call_original
+    %w[GITHUB_TOKEN GITHUB_APP_ID GITHUB_APP_PRIVATE_KEY].each do |name|
+      allow(ENV).to receive(:fetch).with(name, nil).and_return(env[name])
+    end
+  end
 
   context "without GitHub App credentials" do
     it "returns GITHUB_TOKEN" do
-      token = described_class.new(repo:, env: { "GITHUB_TOKEN" => "pat" })
+      stub_env("GITHUB_TOKEN" => "pat")
+      access_token = described_class.new(repos:)
 
-      expect(token.to_s).to eq("pat")
+      expect(access_token.token).to eq("pat")
     end
 
     it "returns GITHUB_TOKEN when only the app id is set" do
-      env = { "GITHUB_TOKEN" => "pat", "GITHUB_APP_ID" => "1" }
-      token = described_class.new(repo:, env:)
+      stub_env("GITHUB_TOKEN" => "pat", "GITHUB_APP_ID" => "1")
+      access_token = described_class.new(repos:)
 
-      expect(token.to_s).to eq("pat")
+      expect(access_token.token).to eq("pat")
     end
   end
 
@@ -36,18 +44,19 @@ RSpec.describe Sparrow::Jobs::GitOps::AccessToken do
     end
 
     before do
-      stub_request(:get, "https://api.github.com/repos/anipos/sparrow/installation")
+      stub_env(env)
+      stub_request(:get, "https://api.github.com/repos/anipos/config/installation")
         .with { |request| signed_by_app?(request) }
         .to_return(status: 200, headers: json, body: { id: 42 }.to_json)
       stub_request(:post, "https://api.github.com/app/installations/42/access_tokens")
-        .with { |request| signed_by_app?(request) }
+        .with(body: { repositories: %w[config sparrow] }) { |request| signed_by_app?(request) }
         .to_return(status: 201, headers: json, body: { token: "installation-token" }.to_json)
     end
 
-    it "returns an installation access token of the repository" do
-      token = described_class.new(repo:, env:)
+    it "returns an installation access token scoped to the repositories" do
+      access_token = described_class.new(repos:)
 
-      expect(token.to_s).to eq("installation-token")
+      expect(access_token.token).to eq("installation-token")
     end
   end
 end

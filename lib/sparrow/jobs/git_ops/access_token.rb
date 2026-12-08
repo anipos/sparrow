@@ -17,33 +17,37 @@ module Sparrow
         # GitHub rejects a JWT issued in the future, so allow for clock drift.
         JWT_BACKDATE = 60
 
-        # @param repo [String] "owner/name". The GitHub App must be installed on it.
-        def initialize(repo:, env: ENV)
-          @repo = repo
-          @env = env
+        # @param repos [Array<String>] "owner/name" of the repositories the
+        #   token is for. They must share one owner, on which the GitHub App
+        #   is installed.
+        def initialize(repos:)
+          @repos = repos
         end
 
-        def to_s
-          github_app? ? installation_token : @env.fetch("GITHUB_TOKEN", nil)
+        def token
+          github_app? ? installation_token : ENV.fetch("GITHUB_TOKEN", nil)
         end
 
         private
 
         def github_app?
-          !app_id.to_s.empty? && !private_key.to_s.empty?
+          app_id && private_key
         end
 
         def app_id
-          @env.fetch("GITHUB_APP_ID", nil)
+          ENV.fetch("GITHUB_APP_ID", nil)
         end
 
         def private_key
-          @env.fetch("GITHUB_APP_PRIVATE_KEY", nil)
+          ENV.fetch("GITHUB_APP_PRIVATE_KEY", nil)
         end
 
         def installation_token
-          installation = app_client.find_repository_installation(@repo)
-          app_client.create_app_installation_access_token(installation.id).token
+          installation = app_client.find_repository_installation(@repos.first)
+          app_client.create_app_installation_access_token(
+            installation.id,
+            repositories: @repos.map { |repo| repo.split("/").last }.uniq
+          ).token
         end
 
         def app_client
