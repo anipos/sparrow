@@ -2,10 +2,9 @@ name: Docker Build
 
 on:
   push:
-    tags-ignore:
-      - '**'
     branches:
-      - '**'
+      - master
+  pull_request:
 
 jobs:
   docker_build:
